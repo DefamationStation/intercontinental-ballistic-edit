@@ -1,0 +1,21 @@
+# Runtime & Process files
+server.pid
+*.log
+
+# Environment variables & secrets
+.env
+.env.*
+*.env
+*.key
+*.pem
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Dependencies (if any added later)
+node_modules/

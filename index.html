@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Intercontinental Ballistic Edit — Real-Time Global Knowledge Map</title>
+
+  <!-- MapLibre GL JS -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="view-3d">
+  <button id="btn-exit-zen" class="mobile-only btn-text" type="button">Show interface</button>
+
+  <!-- Map Container -->
+  <div id="map-container"></div>
+
+  <!-- Canvas Overlay for 60 FPS Ballistic Arcs & Shockwaves -->
+  <canvas id="synapse-canvas"></canvas>
+
+  <!-- Zen Mode Exit Notification -->
+  <div id="zen-exit-hint">
+    Press <kbd>Z</kbd>, <kbd>ESC</kbd>, or click disclaimer to restore interface
+  </div>
+
+  <!-- Interactive Map Tooltip -->
+  <div id="map-tooltip" class="map-tooltip"></div>
+
+  <!-- Main Glassmorphic HUD Overlay -->
+  <div id="hud-overlay">
+
+    <!-- Top Header Bar -->
+    <header class="top-header glass-panel">
+      <!-- App Brand Title (Top Left) -->
+      <div class="brand-title" title="Intercontinental Ballistic Edit">
+        <span class="brand-beacon" aria-hidden="true"></span>
+        <span class="brand-text">Intercontinental Ballistic Edit</span>
+        <span class="mobile-only mobile-brand">Intercontinental Ballistic Edit</span>
+      </div>
+      <div class="mobile-only mobile-header-actions">
+        <span id="mobile-stream-status" class="mobile-stream-status" role="status">Connecting</span>
+        <button id="btn-mobile-menu" class="btn-text" type="button" aria-expanded="false" aria-controls="mobile-menu">Menu</button>
+      </div>
+
+      <!-- Actions -->
+      <div class="header-actions">
+        <!-- Georesolved Only Toggle (ON by default) -->
+        <button id="btn-toggle-georesolved" class="btn-text active" title="Toggle: Georesolved Queries Only (Hotkey: G)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span>Georesolved Only</span>
+        </button>
+
+        <!-- Global Edit Scoreboard Toggle (OFF by default, Hotkey: L) -->
+        <button id="btn-toggle-scoreboard" class="btn-text" title="Toggle Global Edit Scoreboard (Hotkey: L)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+            <path d="M4 22h16"></path>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+          </svg>
+          <span>Scoreboard</span>
+        </button>
+
+        <!-- Hide Bots Toggle -->
+        <button id="btn-hide-bots" class="btn-text" type="button" aria-pressed="false" title="Exclude edits marked as bots by Wikimedia">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+            <circle cx="12" cy="5" r="2"></circle>
+            <path d="M12 7v4"></path>
+            <line x1="8" y1="16" x2="8" y2="16"></line>
+            <line x1="16" y1="16" x2="16" y2="16"></line>
+          </svg>
+          <span>Hide Bots</span>
+        </button>
+
+        <!-- Audio Synth Toggle (OFF by default) -->
+        <button id="btn-audio" class="btn-icon" title="Enable Ambient Audio Synth (Hotkey: M)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <!-- Center Global View (Hotkey: C) -->
+        <button id="btn-reset-view" class="btn-icon" title="Center Map View (Hotkey: C)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="22" y1="12" x2="18" y2="12"></line>
+            <line x1="6" y1="12" x2="2" y2="12"></line>
+            <line x1="12" y1="6" x2="12" y2="2"></line>
+            <line x1="12" y1="22" x2="12" y2="18"></line>
+          </svg>
+        </button>
+
+        <!-- Drawer Toggle -->
+        <button id="btn-toggle-feed" class="btn-icon active" title="Toggle Live Feed Drawer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
+
+        <!-- Fullscreen Button (Only toggles browser full screen) -->
+        <button id="btn-fullscreen" class="btn-icon" title="Toggle Browser Fullscreen (Hotkey: F)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+        </button>
+
+        <!-- Zen Mode Button (Hides all UI elements for pure map display) -->
+        <button id="btn-zen" class="btn-text zen-btn" title="Zen Mode: Hide Interface (Hotkey: Z)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          Zen Mode
+        </button>
+      </div>
+    </header>
+    <section id="mobile-menu" class="glass-panel" aria-label="Map settings" hidden>
+      <h2>Map settings</h2>
+      <div id="mobile-menu-actions"></div>
+      <h3>Map appearance</h3>
+      <div id="mobile-menu-appearance"></div>
+    </section>
+
+    <!-- Collapsible Live Activity Drawer -->
+    <aside id="activity-drawer" class="activity-drawer glass-panel">
+      <div class="drawer-header">
+        <button id="btn-mobile-feed" class="mobile-only mobile-feed-toggle" type="button" aria-expanded="false" aria-controls="feed-container">Live edits <span aria-hidden="true">⌃</span></button>
+        <span class="drawer-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          Live Telemetry
+        </span>
+        <div class="drawer-controls">
+          <div class="drawer-rate-badge" title="Live Wikipedia edit rate">
+            <span class="telemetry-value cyan" id="stat-rate">0 <small style="font-size:10px; color:var(--text-muted)">edits/m</small></span>
+          </div>
+          <button id="btn-feed-translate" class="btn-icon" title="Auto-Translate Feed to English: OFF">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Feed Filter & Search Bar -->
+      <div class="drawer-filter-bar">
+        <div class="mobile-only mobile-feed-tools">
+          <button id="btn-feed-pause" class="btn-text" type="button" aria-pressed="false">Pause</button>
+          <div id="mobile-translate-slot"></div>
+        </div>
+        <div class="lang-selector-wrapper">
+          <button id="btn-lang-selector" class="btn-lang-selector" type="button" title="Filter live telemetry by language">
+            <span class="lang-flag" id="current-lang-flag">🌐</span>
+            <span id="current-lang-label" class="lang-label">All Languages</span>
+            <span class="lang-chevron">▾</span>
+          </button>
+          <button id="btn-clear-lang" class="btn-clear-lang" style="display: none;" title="Reset to all languages">✕</button>
+
+          <!-- Searchable Language Dropdown Popover -->
+          <div id="lang-dropdown-panel" class="lang-dropdown-panel glass-panel" style="display: none;">
+            <div class="lang-search-box">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="lang-search-input" placeholder="Search country (US, DE, Japan) or language..." autocomplete="off" />
+            </div>
+            <div id="lang-options-list" class="lang-options-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feed Paused Banner / Resume Button -->
+      <div id="feed-pause-banner" class="feed-pause-banner" style="display: none;">
+        <span>Stream frozen (<span id="feed-buffered-count">0</span> new)</span>
+        <button id="btn-resume-banner" class="resume-pill">Resume ➔</button>
+      </div>
+
+      <!-- Stream Items Container -->
+      <div id="feed-container" class="feed-container">
+        <!-- Live feed cards dynamically inserted here -->
+      </div>
+    </aside>
+
+    <!-- Synapse Inspector Panel (Detailed view when an edit is selected) -->
+    <section id="inspector-panel" class="inspector-panel glass-panel" style="display: none;">
+      <div class="inspector-header">
+        <div class="inspector-badge-row">
+          <span class="tag-wiki" id="inspect-wiki">ENWIKI</span>
+          <span class="tag-type" id="inspect-type">EDIT</span>
+          <span class="diff-badge" id="inspect-diff">+0 B</span>
+        </div>
+        <button id="btn-close-inspector" class="btn-close" title="Close Inspector">✕</button>
+      </div>
+
+      <div class="inspector-body">
+        <h2 class="inspect-title">
+          <a id="inspect-title-link" href="#" target="_blank" rel="noopener noreferrer">Article Title</a>
+        </h2>
+
+        <!-- Contributor Telemetry -->
+        <div class="inspect-card-row">
+          <div class="inspect-field">
+            <span class="field-label">Editor</span>
+            <span class="field-value highlight" id="inspect-user">—</span>
+          </div>
+          <div class="inspect-field">
+            <span class="field-label">Origin Location</span>
+            <span class="field-value" id="inspect-origin">Unknown</span>
+          </div>
+        </div>
+
+        <!-- Edit Summary / Description -->
+        <div class="inspect-comment-box">
+          <span class="field-label">Edit Summary</span>
+          <p class="comment-text" id="inspect-comment">No summary provided for this revision.</p>
+        </div>
+
+        <!-- Revision Metadata & Links -->
+        <details id="inspect-details" open>
+          <summary>More details</summary>
+          <div class="inspect-card-row" id="inspect-row-target" style="display: none;">
+            <div class="inspect-field">
+              <span class="field-label">Target Geotag</span>
+              <span class="field-value cyan" id="inspect-target-coords">—</span>
+            </div>
+            <div class="inspect-field">
+              <span class="field-label">Trajectory Distance</span>
+              <span class="field-value" id="inspect-distance">—</span>
+            </div>
+          </div>
+        <div class="inspect-meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">Length</span>
+            <span class="meta-val" id="inspect-length">—</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Time</span>
+            <span class="meta-val" id="inspect-time">—</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Flags</span>
+            <span class="meta-val" id="inspect-flags">Standard Edit</span>
+          </div>
+        </div>
+        </details>
+
+        <!-- Action Buttons -->
+        <div class="inspect-actions">
+          <button id="btn-inspect-fly" class="btn-text">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="22" y1="12" x2="18" y2="12"></line>
+              <line x1="6" y1="12" x2="2" y2="12"></line>
+              <line x1="12" y1="6" x2="12" y2="2"></line>
+              <line x1="12" y1="22" x2="12" y2="18"></line>
+            </svg>
+            Focus Map
+          </button>
+          <a id="btn-inspect-diff-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-text">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="12" y1="18" x2="12" y2="12"></line>
+              <line x1="9" y1="15" x2="15" y2="15"></line>
+            </svg>
+            View Diff ↗
+          </a>
+          <a id="btn-inspect-wiki-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-text zen-btn">
+            Open Article ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Global Edit Scoreboard Panel (OFF by default, toggled via Hotkey L or Header Button) -->
+    <section id="scoreboard-panel" class="scoreboard-panel glass-panel" aria-labelledby="scoreboard-title" style="display: none;">
+      <div class="scoreboard-header">
+        <div class="scoreboard-title-wrap">
+          <span class="scoreboard-trophy-icon" aria-hidden="true">🏆</span>
+          <div>
+            <h2 id="scoreboard-title" class="scoreboard-title">War progress</h2>
+          </div>
+        </div>
+        <div class="scoreboard-header-actions">
+          <button id="btn-scoreboard-reset" class="race-reset" type="button">Reset race</button>
+          <button id="btn-close-scoreboard" class="btn-close" type="button" aria-label="Close scoreboard" title="Close scoreboard (L or Esc)">✕</button>
+        </div>
+      </div>
+      <div class="scoreboard-toolbar">
+        <p id="scoreboard-summary" class="scoreboard-summary">0 countries · 0 edits</p>
+      </div>
+      <p id="bot-filter-status" class="bot-filter-status" role="status">All edits · includes bots</p>
+      <div id="scoreboard-body" class="scoreboard-body">
+        <div id="scoreboard-empty" class="scoreboard-empty">
+          <span class="race-empty-icon" aria-hidden="true">🌍</span>
+          <p>The race is warming up</p>
+          <span>Countries appear as edits arrive.</span>
+        </div>
+        <ol id="country-race-list" class="country-race-list" aria-label="Top three countries" hidden></ol>
+      </div>
+      <p class="scoreboard-rules">Adding text <strong>+2 pts</strong> · Removing text <strong>+1 pt</strong></p>
+    </section>
+
+    <!-- Bottom Controls & Expandable Theme/Tilt Menu -->
+    <div class="bottom-controls">
+      <div id="controls-cluster" class="controls-cluster glass-panel">
+        <div class="controls-expanded-group" id="controls-expanded-group">
+          <button id="btn-style-dark" class="btn-pill theme-btn active" title="OpenFreeMap Dark Style">Dark Matter</button>
+          <button id="btn-style-liberty" class="btn-pill theme-btn" title="OpenFreeMap Liberty Style">Liberty</button>
+          <button id="btn-style-carto" class="btn-pill theme-btn" title="CARTO Dark Style">Carto Midnight</button>
+          <span class="controls-divider" aria-hidden="true"></span>
+          <button id="btn-view-3d" class="btn-pill active" title="Toggle 3D Pitch / Perspective">3D Tilt</button>
+        </div>
+        <button id="btn-toggle-layers" class="btn-icon controls-toggle" title="Map Themes & 3D Tilt" aria-label="Toggle map themes and tilt controls" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Main Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
